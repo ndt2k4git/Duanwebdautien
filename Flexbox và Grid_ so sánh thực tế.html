@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flexbox và Grid: so sánh thực tế</title>
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f6f7f9;--surface:#fff;--text:#1b2430;--muted:#5d6b7c;--line:#d5dbe3;
+  --flex:#d9480f;--flex-bg:#ffe8d9;--grid:#0b6e8a;--grid-bg:#d7f0f7;--code:#101820;--code-t:#d6e4ee;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171d;--surface:#1a2129;--text:#e6ecf2;--muted:#9aa8b8;--line:#2e3945;
+  --flex:#ff9a62;--flex-bg:#4a2a18;--grid:#5fc7e2;--grid-bg:#12394a;--code:#0b0f14;--code-t:#d6e4ee;}}
+:root[data-theme="dark"]{--bg:#12171d;--surface:#1a2129;--text:#e6ecf2;--muted:#9aa8b8;--line:#2e3945;
+  --flex:#ff9a62;--flex-bg:#4a2a18;--grid:#5fc7e2;--grid-bg:#12394a;--code:#0b0f14;--code-t:#d6e4ee;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.2;margin:0 0 8px}
+h2{font-size:1.3rem;margin:48px 0 6px}
+p{max-width:68ch;color:var(--muted);margin:0 0 16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.panel h3{margin:0 0 12px;font-size:1rem}
+.panel.f{border-top:4px solid var(--flex)}.panel.f h3{color:var(--flex)}
+.panel.g{border-top:4px solid var(--grid)}.panel.g h3{color:var(--grid)}
+.controls{display:flex;flex-wrap:wrap;gap:20px;margin:0 0 20px}
+.controls label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--muted);min-width:200px}
+.controls output{color:var(--text);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--grid)}
+.stage{border:1px dashed var(--line);border-radius:6px;padding:8px;overflow:hidden}
+.resizable{width:100%;transition:width .1s}
+.item{background:var(--grid-bg);border:1px solid var(--grid);color:var(--text);border-radius:6px;height:56px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.f .item{background:var(--flex-bg);border-color:var(--flex)}
+/* Demo 1 */
+.flex-wrap{display:flex;flex-wrap:wrap;gap:10px}
+.flex-wrap .item{flex:1 1 130px}
+.grid-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+/* Demo 2 */
+.pg{height:230px;gap:8px}
+.pg .item{height:auto;min-height:0}
+.flex-page{display:flex;flex-direction:column}
+.flex-page .mid{display:flex;flex:1;gap:8px;min-height:0}
+.flex-page .side{width:90px}
+.flex-page .main{flex:1}
+.flex-page .head,.flex-page .foot{height:40px}
+.grid-page{display:grid;grid-template-columns:90px 1fr;grid-template-rows:40px 1fr 40px;
+  grid-template-areas:"head head" "side main" "foot foot"}
+.grid-page .head{grid-area:head}.grid-page .side{grid-area:side}
+.grid-page .main{grid-area:main}.grid-page .foot{grid-area:foot}
+.btn{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--grid);outline-offset:2px}
+/* Demo 3 */
+.nav{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:6px}
+.nav .sp{margin-left:auto}
+.pill{padding:4px 10px;border-radius:999px;background:var(--flex-bg);border:1px solid var(--flex)}
+pre{margin:12px 0 0;background:var(--code);color:var(--code-t);padding:12px 14px;border-radius:6px;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);font-size:.95rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Flexbox và Grid: so sánh trên cùng một bài toán</h1>
+<p>Mỗi phần bên dưới có hai phiên bản chạy thật. Hãy kéo thanh trượt và quan sát chỗ hai cách làm cho kết quả khác nhau.</p>
+
+<h2>1. Danh sách nhiều hàng, hàng cuối còn thiếu item</h2>
+<p>Flex xếp theo từng hàng riêng lẻ, nên khi hàng cuối ít item hơn, các item giãn ra lấp đầy. Grid dựng sẵn các cột nên mọi item thẳng hàng với hàng phía trên.</p>
+<div class="controls">
+  <label>Số item: <output id="oN">7</output><input id="rN" type="range" min="1" max="14" value="7"></label>
+  <label>Chiều rộng khung: <output id="oW">100%</output><input id="rW" type="range" min="40" max="100" value="100"></label>
+</div>
+<div class="cols">
+  <div class="panel f"><h3>Flexbox</h3>
+    <div class="stage"><div class="resizable"><div class="flex-wrap" id="fl"></div></div></div>
+<pre><code>.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.item { flex: 1 1 130px; }</code></pre></div>
+  <div class="panel g"><h3>Grid</h3>
+    <div class="stage"><div class="resizable"><div class="grid-wrap" id="gr"></div></div></div>
+<pre><code>.list {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}</code></pre></div>
+</div>
+
+<h2>2. Khung trang: header, sidebar, nội dung, footer</h2>
+<p>Flex cần lồng thêm một thẻ bọc cho hàng giữa. Grid chỉ cần một container và đặt tên các vùng, đọc vào là thấy được bố cục.</p>
+<div class="cols">
+  <div class="panel f"><h3>Flexbox: 2 cấp lồng nhau</h3>
+    <div class="stage"><div class="pg flex-page" style="display:flex">
+      <div class="item head">header</div>
+      <div class="mid"><div class="item side">sidebar</div><div class="item main">main</div></div>
+      <div class="item foot">footer</div>
+    </div></div>
+<pre><code>.page { display: flex; flex-direction: column; }
+.mid  { display: flex; flex: 1; }
+.side { width: 90px; }
+.main { flex: 1; }
+
+&lt;div class="page"&gt;
+  &lt;header&gt;&lt;/header&gt;
+  &lt;div class="mid"&gt;&lt;aside&gt;&lt;/aside&gt;&lt;main&gt;&lt;/main&gt;&lt;/div&gt;
+  &lt;footer&gt;&lt;/footer&gt;
+&lt;/div&gt;</code></pre></div>
+  <div class="panel g"><h3>Grid: 1 container</h3>
+    <div class="stage"><div class="pg grid-page" id="pageG">
+      <div class="item head">header</div><div class="item side">sidebar</div>
+      <div class="item main">main</div><div class="item foot">footer</div>
+    </div>
+    <p style="margin:8px 0 0"><button class="btn" id="tog">Đổi sidebar sang bên phải</button></p></div>
+<pre><code>.page {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  grid-template-rows: 40px 1fr 40px;
+  grid-template-areas:
+    "head head"
+    "side main"
+    "foot foot";
+}
+header { grid-area: head; }
+aside  { grid-area: side; }</code></pre></div>
+</div>
+
+<h2>3. Thanh điều hướng: nơi Flexbox hợp hơn</h2>
+<p>Các phần tử có kích thước theo nội dung, xếp trên một hàng. Đẩy nút sang phải chỉ cần <code>margin-left: auto</code>. Dùng Grid ở đây phải tính trước số cột, nên không cần thiết.</p>
+<div class="panel f">
+  <div class="nav"><strong>Logo</strong><span class="pill">Trang chủ</span><span class="pill">Bài viết</span><span class="pill">Liên hệ</span><button class="btn sp">Đăng nhập</button></div>
+<pre><code>.nav { display: flex; align-items: center; gap: 8px; }
+.nav .btn { margin-left: auto; }</code></pre>
+</div>
+
+<h2>Tóm tắt khác biệt</h2>
+<div class="scroll"><table>
+<tr><th></th><th>Flexbox</th><th>Grid</th></tr>
+<tr><td>Chiều bố cục</td><td>Một chiều, mỗi hàng tự tính riêng</td><td>Hai chiều, hàng và cột căn theo nhau</td></tr>
+<tr><td>Điểm xuất phát</td><td>Nội dung quyết định kích thước</td><td>Khung quyết định, nội dung điền vào</td></tr>
+<tr><td>Khung trang, lưới thẻ</td><td>Cần lồng nhiều cấp, hàng cuối bị giãn</td><td>Một container, các cột luôn thẳng</td></tr>
+<tr><td>Thanh nav, nhóm nút</td><td>Gọn, tự nhiên</td><td>Làm được nhưng phải khai báo cột</td></tr>
+</table></div>
+</main>
+<script>
+(function(){
+  var fl=document.getElementById('fl'),gr=document.getElementById('gr');
+  var rN=document.getElementById('rN'),rW=document.getElementById('rW');
+  function build(){
+    var n=+rN.value,w=+rW.value,h='';
+    for(var i=1;i<=n;i++)h+='<div class="item">'+i+'</div>';
+    fl.innerHTML=h;gr.innerHTML=h;
+    document.getElementById('oN').textContent=n;
+    document.getElementById('oW').textContent=w+'%';
+    document.querySelectorAll('.resizable').forEach(function(e){e.style.width=w+'%'});
+  }
+  rN.addEventListener('input',build);rW.addEventListener('input',build);build();
+  var right=false,pg=document.getElementById('pageG');
+  document.getElementById('tog').addEventListener('click',function(){
+    right=!right;
+    pg.style.gridTemplateColumns=right?'1fr 90px':'90px 1fr';
+    pg.style.gridTemplateAreas=right?'"head head" "main side" "foot foot"':'"head head" "side main" "foot foot"';
+    this.textContent=right?'Đổi sidebar sang bên trái':'Đổi sidebar sang bên phải';
+  });
+})();
+</script>
+</body>
+</html>
